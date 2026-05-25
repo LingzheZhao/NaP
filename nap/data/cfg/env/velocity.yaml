@@ -1,0 +1,122 @@
+task: HumanoidVelocityZ
+project_name: "PPO"
+motion_file: sample_data/amass_isaac_simple_run_upright_slim.pkl
+num_envs: 256
+env_spacing: 5
+episode_length: 401
+enable_debug_vis: False
+
+embedding_norm: 1
+embedding_size: 254
+
+z_readout: False
+fitting: False
+
+models: ['output/HumanoidIm/pulse_vae_iclr/Humanoid.pth']
+
+power_reward: False
+power_usage_reward: False
+power_usage_coefficient: 0.01
+
+has_shape_obs: false
+has_shape_obs_disc: false
+has_shape_variation: False
+shape_resampling_interval: 250
+
+tarSpeedMin: 0.0
+tarSpeedMax: 3.0
+speedChangeStepsMin: 200
+speedChangeStepsMax: 201
+action_bound: 2.0
+resetEpisodeOnSpeedChange: True
+collect_joint_positions: False
+maxEpisodesToCollect: 1000
+enableTaskObs: True
+
+control_mode: "isaac_pd"
+power_scale: 1.0
+controlFrequencyInv: 2
+stateInit: "Random"
+hybridInitProb: 0.5
+
+local_root_obs: True
+root_height_obs: True
+ampRootHeightObs: False
+key_bodies: ["R_Ankle", "L_Ankle", "R_Wrist", "L_Wrist"]
+contact_bodies: ["R_Ankle", "L_Ankle", "R_Toe", "L_Toe"]
+terminationHeight: 0.15
+enableEarlyTermination: True
+
+asset:
+  assetRoot: "/"
+  assetFileName: "mjcf/smpl_humanoid.xml"
+
+plane:
+  staticFriction: 1.0
+  dynamicFriction: 1.0
+  restitution: 0.0
+
+
+uniphys_model_path: "UniPhys/output/root_with_dof/checkpoints/last.ckpt"
+uniphys_global_stats_path: "UniPhys/output/root_with_dof/train_data_stats.npy"
+uniphys_config:
+  state_repr_mode: root_dof
+  state_with_root: True
+  num_joints: 24
+  only_state: False
+  n_frames: 32
+  frame_stack: 1
+  action_dim: 32
+  state_dim: 222
+  x_shape: [254]
+  observation_shape: [254]
+  action_keys: ["z"]
+  context_frames: 4
+  chunk_size: 8
+  guidance_scale: 0.0
+  debug: False
+  external_cond_dim: 0
+  causal: True
+  cond_mask_prob: 0.0
+  uncertainty_scale: 1.0
+  frame_skip: 1
+  scheduling_matrix: "pyramid"
+  noise_level: "random_all"
+  diffusion:
+    use_ema: False
+    ema_decay: 0.9995
+    timesteps: 50
+    objective: "pred_x0"
+    beta_schedule: "cosine"
+    schedule_fn_kwargs: {}
+    clip_noise: 1
+    use_snr: False
+    use_cum_snr: False
+    use_fused_snr: False
+    snr_clip: 5.0
+    cum_snr_decay: 0.98
+    exec_step: 8
+    sampling_timesteps: 5
+    ddim_sampling_eta: 0.0
+    stabilization_schedule: "constant"
+    stabilization_level: 3
+    model_type: dec
+    architecture:
+      network_size: 768
+      num_layers: 12
+      attn_heads: 8
+      dim_feedforward: 2048
+      dropout: 0.1
+      k_emb_size: 64
+  guidance_params: 0.0
+  skip_text: True
+  norm_action: True
+  data_mean: null
+  data_std: null
+  lr: 1.5e-4
+  weight_decay: 1e-4
+  optimizer_beta: [0.9, 0.999]
+  warmup_steps: 10000
+  max_steps: 400000
+  lr_decay: "cyclic_cosine"
+  text_embedding_dict_path: "UniPhys/data/babel_state-action-text-pairs/text_embedding_dict_clip.pkl"

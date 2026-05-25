@@ -1,0 +1,161 @@
+task: HumanoidReachTerrainZ
+project_name: "PPO"
+motion_file: sample_data/amass_isaac_simple_run_upright_slim.pkl
+num_envs: 256
+env_spacing: 0
+episode_length: 300
+enable_debug_vis: False
+
+embedding_norm: 1
+embedding_size: 254
+
+z_readout: False
+fitting: False
+
+models: ['output/HumanoidIm/pulse_vae_iclr/Humanoid.pth']
+
+power_reward: False
+power_usage_reward: False
+power_usage_coefficient: 0.01
+
+has_shape_obs: false
+has_shape_obs_disc: false
+has_shape_variation: False
+shape_resampling_interval: 250
+
+tarChangeStepsMin: 100
+tarChangeStepsMax: 300
+tarDistMax: 1.0
+tarHeightMin: 0.4
+tarHeightMax: 2.0
+reachBodyName: "R_Hand"
+action_bound: 2.0
+useSuccessReset: False
+force_max_radius: False
+collect_joint_positions: False
+maxGoalsToCollect: 1000
+enableTaskObs: True
+
+useSuccessSparseReward: True
+sparseOnlyXYPlane: True
+sparseVelThreshold: 1.2
+sparseAngVelThreshold: 1.0
+successDuration: 0.5
+sparseSuccessOffset: 0.10
+sparseRewardValue: 100
+stability_reward: True
+orientation_reward: False
+orientation_reward_weight: 0.35
+stability_reward_weight: 0.35
+has_moderate_stability_penalty: True
+
+curriculum_training: True
+
+control_mode: "isaac_pd"
+power_scale: 1.0
+controlFrequencyInv: 2
+stateInit: "Random"
+hybridInitProb: 0.5
+
+local_root_obs: True
+root_height_obs: True
+ampRootHeightObs: True
+key_bodies: ["R_Ankle", "L_Ankle", "R_Wrist", "L_Wrist"]
+contact_bodies: ["R_Ankle", "L_Ankle", "R_Toe", "L_Toe"]
+terminationHeight: 0.15
+enableEarlyTermination: True
+
+terrain_obs: True
+terrain_obs_type: "square"
+terrain_obs_root: "head"
+use_center_height: true
+
+terrain:
+  terrainType: trimesh
+  staticFriction: 1.0
+  dynamicFriction: 1.0
+  restitution: 0.0
+  curriculum: true
+  maxInitMapLevel: 0
+  mapLength: 20.
+  mapWidth: 20.
+  numLevels: 5
+  numTerrains: 4
+  terrainProportions: [0.20, 0.20, 0.25, 0.25, 0.1, 0., 0., 0.]
+  slopeTreshold: 0.9
+  min_curriculum_level: 0
+  max_curriculum_level: 4
+
+asset:
+  assetRoot: "/"
+  assetFileName: "mjcf/smpl_humanoid.xml"
+
+plane:
+  staticFriction: 1.0
+  dynamicFriction: 1.0
+  restitution: 0.0
+
+
+uniphys_model_path: "UniPhys/output/root_with_dof/checkpoints/last.ckpt"
+uniphys_global_stats_path: "UniPhys/output/root_with_dof/train_data_stats.npy"
+uniphys_config:
+  state_repr_mode: root_dof
+  state_with_root: True
+  num_joints: 24
+  only_state: False
+  n_frames: 32
+  frame_stack: 1
+  action_dim: 32
+  state_dim: 222
+  x_shape: [254]
+  observation_shape: [254]
+  action_keys: ["z"]
+  context_frames: 4
+  chunk_size: 4
+  guidance_scale: 0.0
+  debug: False
+  external_cond_dim: 0
+  causal: True
+  cond_mask_prob: 0.0
+  uncertainty_scale: 1.0
+  frame_skip: 1
+  scheduling_matrix: "pyramid"
+  noise_level: "random_all"
+  diffusion:
+    use_ema: False
+    ema_decay: 0.9995
+    timesteps: 50
+    objective: "pred_x0"
+    beta_schedule: "cosine"
+    schedule_fn_kwargs: {}
+    clip_noise: 1
+    use_snr: False
+    use_cum_snr: False
+    use_fused_snr: False
+    snr_clip: 5.0
+    cum_snr_decay: 0.98
+    exec_step: 4
+    sampling_timesteps: 5
+    ddim_sampling_eta: 0.0
+    stabilization_schedule: "constant"
+    stabilization_level: 3
+    model_type: dec
+    architecture:
+      network_size: 768
+      num_layers: 12
+      attn_heads: 8
+      dim_feedforward: 2048
+      dropout: 0.1
+      k_emb_size: 64
+  guidance_params: 0.0
+  skip_text: True
+  norm_action: True
+  data_mean: null
+  data_std: null
+  lr: 1.5e-4
+  weight_decay: 1e-4
+  optimizer_beta: [0.9, 0.999]
+  warmup_steps: 10000
+  max_steps: 400000
+  lr_decay: "cyclic_cosine"
+  text_embedding_dict_path: "UniPhys/data/babel_state-action-text-pairs/text_embedding_dict_clip.pkl"
