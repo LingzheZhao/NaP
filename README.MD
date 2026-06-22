@@ -154,6 +154,8 @@ python nap/evaluation/run_evaluate.py --data-path <saved_motion_file_path>
 
 To measure inference speed, use the corresponding `*_test.sh` scripts with `headless=True`.
 
+`./train_singularity_velocity.sh` and `submit_velocity.sh` provide a workflow to submit training jobs on a cluster using Singularity containers and SLURM job scheduling.
+
 ### Viewer Shortcuts
 
 When running with the Isaac Gym viewer (`headless=False`), the following keyboard shortcuts are available (defined in `nap/env/tasks/base_task.py`):
