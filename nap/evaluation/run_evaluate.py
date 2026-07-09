@@ -36,6 +36,7 @@ from animate_trajectories import (  # noqa: E402
     animate_sitting_fallen_trajectories,
     animate_velocity_control_trajectories,
 )
+from evidence_hygiene import velocity_tracking_metrics  # noqa: E402
 from motion_jitter import compute_jerk, compute_jitter, compute_velocity_smoothness  # noqa: E402
 from physics_metrics import physical_metrics_pos  # noqa: E402
 
@@ -122,22 +123,69 @@ def evaluate(data_path: str, animate: bool = False, sitting: bool = False, anima
                     )
             speed_list.append(speeds)
 
-        vel_error_sums = []
         ignore_steps = 90
-        for speeds, tar in zip(speed_list, tar_speeds):
-            if speeds.shape[0] == total_steps:
-                speeds = speeds[ignore_steps:]
-                vel_error_sums.append(np.abs(float(np.sum(speeds - tar))))
-        print(f"# length-total_steps trajectories (for velocity error): {len(vel_error_sums)}")
-        if len(vel_error_sums) > 0:
-            denom = total_steps - ignore_steps
+        velocity_metrics = velocity_tracking_metrics(
+            trajectories, total_steps=total_steps, ignore_steps=ignore_steps
+        )
+        print(
+            "Velocity metric coverage: "
+            f"episodes={velocity_metrics['episodes_total']}, "
+            f"full_horizon={velocity_metrics['episodes_full_horizon']}, "
+            f"partial_post_warmup={velocity_metrics['episodes_partial_post_warmup']}, "
+            f"no_post_warmup={velocity_metrics['episodes_without_post_warmup']}, "
+            f"post_warmup_frames={velocity_metrics['post_warmup_frames']}"
+        )
+        print(
+            "Velocity full-horizon survival rate: "
+            f"{velocity_metrics['survival_rate']:.4f} "
+            f"({velocity_metrics['episodes_full_horizon']}/{velocity_metrics['episodes_total']})"
+        )
+        print(
+            f"Velocity speed MAE (all observed steps {ignore_steps}..termination): "
+            f"{velocity_metrics['speed_mae']:.4f} m/s"
+        )
+        print(
+            f"Velocity speed RMSE (all observed steps {ignore_steps}..termination): "
+            f"{velocity_metrics['speed_rmse']:.4f} m/s"
+        )
+        print(
+            f"Velocity vector-error mean (all observed steps {ignore_steps}..termination): "
+            f"{velocity_metrics['vector_error_mean']:.4f} m/s"
+        )
+        print(
+            f"Velocity vector-error RMSE (all observed steps {ignore_steps}..termination): "
+            f"{velocity_metrics['vector_error_rmse']:.4f} m/s"
+        )
+        print(
+            f"Velocity direction MAE (moving frames): "
+            f"{velocity_metrics['velocity_direction_mae_deg']:.4f} deg "
+            f"(n={velocity_metrics['velocity_direction_frames']})"
+        )
+        print(
+            f"Body heading MAE (frames with valid root rotation): "
+            f"{velocity_metrics['body_heading_mae_deg']:.4f} deg "
+            f"(n={velocity_metrics['body_heading_frames']})"
+        )
+
+        # Preserve the donor's stdout contract for historical G0 parser and
+        # paper-number reproduction.  This is explicitly legacy: signed errors
+        # can cancel and only full-horizon trajectories enter it.
+        print(
+            "Legacy velocity metric below: full-horizon only; signed errors "
+            "may cancel. Use Velocity speed MAE/RMSE for new comparisons."
+        )
+        print(
+            "# length-total_steps trajectories (for velocity error): "
+            f"{velocity_metrics['legacy_full_horizon_episodes']}"
+        )
+        if velocity_metrics["legacy_full_horizon_episodes"] > 0:
             print(
                 f"Mean sum(current_speed - target_speed) over steps {ignore_steps}..{total_steps}: "
-                f"{np.mean(vel_error_sums) / denom:.4f}"
+                f"{velocity_metrics['legacy_mean_abs_signed_sum']:.4f}"
             )
             print(
                 f"Std  sum(current_speed - target_speed) over steps {ignore_steps}..{total_steps}: "
-                f"{np.std(vel_error_sums) / denom:.4f}"
+                f"{velocity_metrics['legacy_std_abs_signed_sum']:.4f}"
             )
 
         if animate:
@@ -312,6 +360,17 @@ def evaluate(data_path: str, animate: bool = False, sitting: bool = False, anima
 
     if path_following_only:
         print(f"Collected trajectory count: {success_count}")
+    elif velocity_control:
+        # Completing the fixed horizon is a survival outcome, not evidence that
+        # the commanded velocity was tracked accurately.  Tracking quality is
+        # reported separately above via speed/vector MAE and RMSE.
+        print(f"Full-horizon survival count: {success_count}")
+        print(f"Early-terminated count: {len(trajectories) - success_count}")
+        print(
+            "Full-horizon survival rate: "
+            f"{success_count / len(trajectories):.4f} "
+            f"({success_count}/{len(trajectories)})"
+        )
     else:
         print(f"Success count: {success_count}")
         print(f"Timeout count: {timeout_count}")

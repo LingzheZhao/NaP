@@ -15,6 +15,7 @@ from typing import Tuple
 
 import env.tasks.humanoid_amp as humanoid_amp
 import env.tasks.humanoid_amp_task as humanoid_amp_task
+from evaluation.evidence_hygiene import format_goal_collection_lines
 from utils import torch_utils
 from nap.utils.flags import flags
 
@@ -711,17 +712,24 @@ class HumanoidReach(humanoid_amp_task.HumanoidAMPTask):
             # Increment total goals collected
             self._total_goals_collected += 1
             
-            # Print progress every 10 trajectories or at milestones
-            if self._total_goals_collected % 10 == 0 or self._total_goals_collected == self._max_goals_to_collect:
-                print(
-                    f"[Progress] Collected {self._total_goals_collected}/{self._max_goals_to_collect} "
-                    f"trajectories (accumulated: {len(self._all_trajectories)}) | "
-                )
-            else:
-                print(
-                    f"Collected goal {self._total_goals_collected}/{self._max_goals_to_collect}: "
-                    f"env {env_id}, goal {goal_id}, status: {goal_status} ({num_frames} frames) | "
-                )
+            # Every goal gets a stable outcome line.  The old milestone-only
+            # branch omitted ``status`` and made 1000-goal logs look like n=900.
+            milestone = (
+                self._total_goals_collected % 10 == 0
+                or self._total_goals_collected == self._max_goals_to_collect
+            )
+            collection_lines = format_goal_collection_lines(
+                current=self._total_goals_collected,
+                maximum=self._max_goals_to_collect,
+                env_id=env_id,
+                goal_id=goal_id,
+                status=goal_status,
+                num_frames=num_frames,
+                accumulated=len(self._all_trajectories),
+                milestone=milestone,
+            )
+            for collection_line in collection_lines:
+                print(collection_line)
             
             # Advance start index for this env to mark data as saved
             self._joint_positions_start_idx[env_id] = len(self._joint_positions_buffer)
