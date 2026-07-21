@@ -59,6 +59,10 @@ from rl_games.torch_runner import Runner
 from env.tasks import humanoid_amp_task
 from learning import (
     task_agent,
+    task_discrete_agent,
+    task_discrete_model,
+    task_discrete_network_builder,
+    task_discrete_players,
     task_models,
     task_network_builder,
     task_network_sept_builder,
@@ -242,6 +246,23 @@ def _build_alg_runner(algo_observer):
     )
     runner.model_builder.network_factory.register_builder(
         "task_z_reader", lambda **kwargs: task_network_z_reader_builder.TaskZReaderBuilder()
+    )
+
+    # --- F4 categorical (quantized-eta) discrete family (additive; every
+    # continuous "task" registration above is untouched -> zero regression
+    # risk). Selected by learning=flat_discrete (algo/model/network/player=
+    # task_discrete) for env=velocity_pn_imf_cat. ---
+    runner.algo_factory.register_builder(
+        "task_discrete", lambda **kwargs: task_discrete_agent.TaskDiscreteAgent(**kwargs)
+    )
+    runner.player_factory.register_builder(
+        "task_discrete", lambda **kwargs: task_discrete_players.TaskPlayerDiscreteChunk(**kwargs)
+    )
+    runner.model_builder.model_factory.register_builder(
+        "task_discrete", lambda network, **kwargs: task_discrete_model.ModelTaskDiscrete(network)
+    )
+    runner.model_builder.network_factory.register_builder(
+        "task_discrete", lambda **kwargs: task_discrete_network_builder.TaskZReaderDiscreteBuilder()
     )
     return runner
 
